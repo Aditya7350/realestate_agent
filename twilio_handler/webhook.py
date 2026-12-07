@@ -40,7 +40,7 @@ async def incoming_call(
 async def twilio_stream(websocket: WebSocket, call_sid: str):
     """
     Twilio sends audio here as WebSocket media stream (mulaw 8kHz).
-    We forward to VoiceAgentSession which handles STT → Claude → TTS.
+    We forward to VoiceAgentSession which handles STT → OpenAI → TTS.
     """
     await websocket.accept()
     caller_phone = "unknown"

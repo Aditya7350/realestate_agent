@@ -1,6 +1,6 @@
 """
 Real Estate Voice Agent — WebSocket Pipeline
-TTS: ElevenLabs | STT: Deepgram | LLM: Claude (Anthropic via httpx direct call)
+TTS: ElevenLabs | STT: Deepgram | LLM: OpenAI Responses API
 """
 
 import os
@@ -11,12 +11,12 @@ import asyncio
 import httpx
 from loguru import logger
 from deepgram import DeepgramClient, LiveTranscriptionEvents, LiveOptions
+from openai import AsyncOpenAI
 
 from prompts.system_prompt import get_system_prompt
 from utils.lead_store import extract_lead_from_transcript, save_lead
 
 ELEVENLABS_API_URL = "https://api.elevenlabs.io/v1/text-to-speech"
-ANTHROPIC_API_URL  = "https://api.anthropic.com/v1/messages"
 
 
 def clean_text(text: str) -> str:
@@ -117,7 +117,7 @@ class VoiceAgentSession:
             except Exception:
                 pass
 
-    # ── Claude LLM (direct httpx — bypasses SDK streaming issues) ────────────
+    # ── OpenAI LLM ───────────────────────────────────────────────────────────
 
     async def handle_user_message(self, text: str):
         self.transcript.append({"role": "user", "content": text})
@@ -127,35 +127,20 @@ class VoiceAgentSession:
             "type": "transcript", "role": "user", "text": text
         })
 
-        api_key = os.getenv("ANTHROPIC_API_KEY", "")
+        api_key = os.getenv("OPENAI_API_KEY", "")
         if not api_key:
-            logger.error("[LLM] ANTHROPIC_API_KEY missing")
+            logger.error("[LLM] OPENAI_API_KEY missing")
             return
 
-        headers = {
-            "x-api-key": api_key,
-            "anthropic-version": "2023-06-01",
-            "content-type": "application/json",
-        }
-        payload = {
-            "model": "claude-sonnet-4-6",
-            "max_tokens": 300,
-            "system": self.system_prompt,
-            "messages": self.conversation_history,
-        }
-
         try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
-                resp = await client.post(
-                    ANTHROPIC_API_URL,
-                    headers=headers,
-                    json=payload,
-                )
-                await resp.aread()   # read body FIRST so .text/.json() are always safe,
-                resp.raise_for_status()  # even if this raises
-                data = resp.json()
-                reply = data["content"][0]["text"]
-                reply = clean_text(reply)
+            client = AsyncOpenAI(api_key=api_key)
+            response = await client.responses.create(
+                model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+                instructions=self.system_prompt,
+                input=self.conversation_history,
+                max_output_tokens=300,
+            )
+            reply = clean_text(response.output_text)
 
             logger.info(f"[LLM] Agent: {reply}")
 
@@ -168,9 +153,6 @@ class VoiceAgentSession:
 
             await self.speak(reply)
 
-        except httpx.HTTPStatusError as e:
-            logger.error(f"[LLM] HTTP {e.response.status_code}: {e.response.text}")
-            await self._speak_fallback()
         except Exception as e:
             logger.error(f"[LLM] Error: {e}")
             await self._speak_fallback()

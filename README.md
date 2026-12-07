@@ -1,6 +1,6 @@
 # 🏠 Real Estate Voice Agent
 **Multilingual AI voice agent — Hindi + Marathi + English**  
-Stack: Pipecat + Fish Audio TTS + Claude (Anthropic) + Deepgram STT + Twilio + Daily.co
+Stack: Pipecat + ElevenLabs TTS + OpenAI + Deepgram STT + Twilio + Daily.co
 
 ---
 
@@ -10,7 +10,7 @@ Stack: Pipecat + Fish Audio TTS + Claude (Anthropic) + Deepgram STT + Twilio + D
 - Greets callers in Hindi, switches to Marathi or English automatically
 - Qualifies real estate leads (buy/rent, budget, BHK, location, timeline)
 - Books appointments verbally and confirms them
-- Extracts structured lead data post-call using Claude and saves to `leads.json`
+- Extracts structured lead data post-call using OpenAI and saves to `leads.json`
 - Sub-500ms response latency via Fish Audio streaming TTS
 
 ---
@@ -27,7 +27,7 @@ Caller → Twilio Number
        Pipecat Pipeline:
          Deepgram STT (nova-2, multilingual)
            ↓
-         Claude Sonnet (conversation brain)
+         OpenAI (conversation brain)
            ↓
          Fish Audio TTS (Hindi/Marathi/English voice)
            ↓
@@ -44,7 +44,7 @@ Caller → Twilio Number
 |---|---|---|
 | **Fish Audio** | https://fish.audio | ~$0.015/min |
 | **Deepgram** | https://deepgram.com | $200 free credit |
-| **Anthropic** | https://console.anthropic.com | Pay per token |
+| **OpenAI** | https://platform.openai.com | Pay per token |
 | **Daily.co** | https://daily.co | 10k min/mo free |
 | **Twilio** | https://twilio.com | ~₹1,500/mo Indian DID |
 
@@ -172,7 +172,7 @@ docker run -p 8000:8000 --env-file .env realestate-voice-agent
 |---|---|
 | Fish Audio TTS | ~$135 |
 | Deepgram STT | ~$40 |
-| Claude Sonnet | ~$30 |
+| OpenAI | ~$30 |
 | Daily.co | Free tier or ~$20 |
 | Twilio (Indian DID) | ~₹2,000 |
 | VPS (Hetzner CX21) | ~€5 |

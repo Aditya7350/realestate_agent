@@ -62,12 +62,15 @@ async def extract_lead_from_transcript(
     phone: str | None = None,
 ) -> Lead:
     """
-    Use Claude to extract structured lead data from the conversation transcript.
+    Use OpenAI to extract structured lead data from the conversation transcript.
     Called at end of each call.
     """
-    import anthropic
+    from openai import AsyncOpenAI
 
-    client = anthropic.AsyncAnthropic()
+    api_key = os.getenv("OPENAI_API_KEY", "")
+    if not api_key:
+        raise RuntimeError("OPENAI_API_KEY missing")
+    client = AsyncOpenAI(api_key=api_key)
     convo_text = "\n".join(
         f"{m['role'].upper()}: {m['content']}" for m in transcript
     )
@@ -96,13 +99,13 @@ Return this exact JSON structure (use null for missing fields):
 }}
 """
 
-    response = await client.messages.create(
-        model="claude-sonnet-4-6",
-        max_tokens=500,
-        messages=[{"role": "user", "content": extraction_prompt}],
+    response = await client.responses.create(
+        model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+        input=extraction_prompt,
+        max_output_tokens=500,
     )
 
-    raw = response.content[0].text.strip()
+    raw = response.output_text.strip()
     # Strip markdown fences if present
     raw = raw.replace("```json", "").replace("```", "").strip()
 
